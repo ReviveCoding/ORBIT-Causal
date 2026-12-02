@@ -141,9 +141,9 @@ def _predict_timed(model, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, 
 def _evaluate_policy(
     effect: np.ndarray,
     uncertainty: np.ndarray,
-    model,
     evaluation_model: TwoModelUplift,
     frame: pd.DataFrame,
+    nuisance_outcomes: tuple[np.ndarray, np.ndarray],
     config: ProjectConfig,
     risk_multiplier: float,
     guarded: bool,
@@ -159,7 +159,7 @@ def _evaluate_policy(
         guarded=guarded,
     )
     policy = policy_treatment_indicator(policy_result)
-    mu0, mu1 = evaluation_model.predict_outcomes(frame)
+    mu0, mu1 = nuisance_outcomes
     outcome = frame[config.data.outcome].to_numpy(dtype=float)
     treatment = frame[config.data.treatment].to_numpy(dtype=int)
     scores = incremental_policy_scores(
@@ -223,6 +223,7 @@ def _policy_value_on_partition(
     model,
     evaluation_model: TwoModelUplift,
     frame: pd.DataFrame,
+    nuisance_outcomes: tuple[np.ndarray, np.ndarray],
     config: ProjectConfig,
     risk_multiplier: float = 0.0,
     guarded: bool = False,
@@ -238,7 +239,7 @@ def _policy_value_on_partition(
         guarded,
     )
     policy = policy_treatment_indicator(result)
-    mu0, mu1 = evaluation_model.predict_outcomes(frame)
+    mu0, mu1 = nuisance_outcomes
     scores = incremental_policy_scores(
         frame[config.data.outcome].to_numpy(),
         frame[config.data.treatment].to_numpy(),
@@ -257,6 +258,84 @@ def _policy_value_on_partition(
         config.evaluation.calibration_bins,
     )
     return float(scores.mean()), calibration_error, float(np.mean(result.decision == -1))
+
+
+def _select_on_policy_split(policy_frame, c1, c3, isotonic, c5, config, output_dir, logger):
+    policy_outcomes = c1.predict_outcomes(policy_frame)
+    c1_policy = _policy_value_on_partition(c1, c1, policy_frame, policy_outcomes, config)
+    c3_policy = _policy_value_on_partition(c3, c1, policy_frame, policy_outcomes, config)
+    iso_policy = _policy_value_on_partition(isotonic, c1, policy_frame, policy_outcomes, config)
+    c5_policy = _policy_value_on_partition(c5, c1, policy_frame, policy_outcomes, config)
+    selection_table = pd.DataFrame(
+        [
+            {"candidate_id": "C1", "policy_value": c1_policy[0], "calibration_error": c1_policy[1]},
+            {"candidate_id": "C3", "policy_value": c3_policy[0], "calibration_error": c3_policy[1]},
+            {
+                "candidate_id": "A1",
+                "policy_value": iso_policy[0],
+                "calibration_error": iso_policy[1],
+            },
+            {"candidate_id": "C5", "policy_value": c5_policy[0], "calibration_error": c5_policy[1]},
+        ]
+    )
+    atomic_csv(output_dir / "policy_selection.csv", selection_table)
+
+    predictive_id = str(
+        selection_table.sort_values(
+            ["policy_value", "candidate_id"],
+            ascending=[False, True],
+            kind="mergesort",
+        ).iloc[0]["candidate_id"]
+    )
+    relative_value_gain = (c5_policy[0] - c3_policy[0]) / max(abs(c3_policy[0]), 1e-6)
+    calibration_gain = (c3_policy[1] - c5_policy[1]) / max(c3_policy[1], 1e-6)
+    rsec_noninferior = c5_policy[0] >= c3_policy[0] - 0.005 * max(abs(c3_policy[0]), 1e-3)
+    rsec_kept = bool((calibration_gain >= 0.10 and rsec_noninferior) or relative_value_gain >= 0.01)
+    production_base = c5 if rsec_kept else c3
+    production_base_id = "C5" if rsec_kept else "C3"
+
+    risk_rows = []
+    for risk_multiplier in config.policy.risk_multipliers:
+        value, calibration_error, abstention = _policy_value_on_partition(
+            production_base,
+            c1,
+            policy_frame,
+            policy_outcomes,
+            config,
+            risk_multiplier=risk_multiplier,
+            guarded=True,
+        )
+        eligible = abstention <= config.policy.max_abstention
+        risk_rows.append(
+            {
+                "risk_multiplier": risk_multiplier,
+                "policy_value": value,
+                "calibration_error": calibration_error,
+                "abstention_rate": abstention,
+                "eligible": eligible,
+            }
+        )
+    risk_table = pd.DataFrame(risk_rows)
+    eligible_risk = risk_table.loc[risk_table["eligible"]]
+    if eligible_risk.empty:
+        selected_risk = 0.0
+    else:
+        selected_risk = float(
+            eligible_risk.sort_values(
+                ["policy_value", "risk_multiplier"],
+                ascending=[False, True],
+                kind="mergesort",
+            ).iloc[0]["risk_multiplier"]
+        )
+    atomic_csv(output_dir / "risk_selection.csv", risk_table)
+    logger.event(
+        "policy_frozen",
+        predictive_champion=predictive_id,
+        production_base=production_base_id,
+        rsec_kept=rsec_kept,
+        risk_multiplier=selected_risk,
+    )
+    return predictive_id, production_base, production_base_id, rsec_kept, selected_risk
 
 
 def _source_fingerprint() -> str:
@@ -590,78 +669,8 @@ def _run_experiment_body(
         "python_peak_memory_mb": float("nan"),
     }
 
-    policy_frame = parts["policy"]
-    c1_policy = _policy_value_on_partition(c1, c1, policy_frame, config)
-    c3_policy = _policy_value_on_partition(c3, c1, policy_frame, config)
-    iso_policy = _policy_value_on_partition(isotonic, c1, policy_frame, config)
-    c5_policy = _policy_value_on_partition(c5, c1, policy_frame, config)
-    selection_table = pd.DataFrame(
-        [
-            {"candidate_id": "C1", "policy_value": c1_policy[0], "calibration_error": c1_policy[1]},
-            {"candidate_id": "C3", "policy_value": c3_policy[0], "calibration_error": c3_policy[1]},
-            {
-                "candidate_id": "A1",
-                "policy_value": iso_policy[0],
-                "calibration_error": iso_policy[1],
-            },
-            {"candidate_id": "C5", "policy_value": c5_policy[0], "calibration_error": c5_policy[1]},
-        ]
-    )
-    atomic_csv(output_dir / "policy_selection.csv", selection_table)
-
-    predictive_id = str(
-        selection_table.sort_values(
-            ["policy_value", "candidate_id"],
-            ascending=[False, True],
-            kind="mergesort",
-        ).iloc[0]["candidate_id"]
-    )
-    relative_value_gain = (c5_policy[0] - c3_policy[0]) / max(abs(c3_policy[0]), 1e-6)
-    calibration_gain = (c3_policy[1] - c5_policy[1]) / max(c3_policy[1], 1e-6)
-    rsec_noninferior = c5_policy[0] >= c3_policy[0] - 0.005 * max(abs(c3_policy[0]), 1e-3)
-    rsec_kept = bool((calibration_gain >= 0.10 and rsec_noninferior) or relative_value_gain >= 0.01)
-    production_base = c5 if rsec_kept else c3
-    production_base_id = "C5" if rsec_kept else "C3"
-
-    risk_rows = []
-    for risk_multiplier in config.policy.risk_multipliers:
-        value, calibration_error, abstention = _policy_value_on_partition(
-            production_base,
-            c1,
-            policy_frame,
-            config,
-            risk_multiplier=risk_multiplier,
-            guarded=True,
-        )
-        eligible = abstention <= config.policy.max_abstention
-        risk_rows.append(
-            {
-                "risk_multiplier": risk_multiplier,
-                "policy_value": value,
-                "calibration_error": calibration_error,
-                "abstention_rate": abstention,
-                "eligible": eligible,
-            }
-        )
-    risk_table = pd.DataFrame(risk_rows)
-    eligible_risk = risk_table.loc[risk_table["eligible"]]
-    if eligible_risk.empty:
-        selected_risk = 0.0
-    else:
-        selected_risk = float(
-            eligible_risk.sort_values(
-                ["policy_value", "risk_multiplier"],
-                ascending=[False, True],
-                kind="mergesort",
-            ).iloc[0]["risk_multiplier"]
-        )
-    atomic_csv(output_dir / "risk_selection.csv", risk_table)
-    logger.event(
-        "policy_frozen",
-        predictive_champion=predictive_id,
-        production_base=production_base_id,
-        rsec_kept=rsec_kept,
-        risk_multiplier=selected_risk,
+    predictive_id, production_base, production_base_id, rsec_kept, selected_risk = (
+        _select_on_policy_split(parts["policy"], c1, c3, isotonic, c5, config, output_dir, logger)
     )
 
     final = parts["final_test"]
@@ -686,8 +695,7 @@ def _run_experiment_body(
 
     for candidate_id, algorithm, model, guarded, risk_multiplier in candidates:
         if candidate_id == "C0":
-            mu0_candidate, _ = c1.predict_outcomes(final)
-            effect = mu0_candidate
+            effect = mu0_eval
             uncertainty = np.zeros(len(final))
             latency = 0.0
         else:
@@ -695,9 +703,9 @@ def _run_experiment_body(
         metrics, calibration, policy, policy_result, scores = _evaluate_policy(
             effect,
             uncertainty,
-            model,
             c1,
             final,
+            (mu0_eval, mu1_eval),
             config,
             risk_multiplier,
             guarded,
