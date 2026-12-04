@@ -110,3 +110,15 @@ class ModelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_joint_dr_prediction_reuses_members():
+    from unittest.mock import Mock
+    from orbit_causal.models import effect_and_uncertainty
+    model = CrossFittedDRLearner.__new__(CrossFittedDRLearner)
+    members = np.array([[1., 2., 3.], [0., 0., 0.]])
+    with patch.object(model, "predict_members", Mock(return_value=members)) as predict:
+        effect, uncertainty = effect_and_uncertainty(model, pd.DataFrame(index=[10, 2]))
+    predict.assert_called_once()
+    np.testing.assert_array_equal(effect, [2., 0.])
+    np.testing.assert_allclose(uncertainty, [1., 1e-4])
