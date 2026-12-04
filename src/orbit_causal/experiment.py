@@ -61,6 +61,7 @@ from .metrics import (
     unsupported_treatment_rate,
 )
 from .models import (
+    effect_and_uncertainty,
     CausalIsotonicCalibrator,
     CrossFittedDRLearner,
     ReferenceStateEffectCalibrator,
@@ -131,8 +132,7 @@ def _timed_fit(factory, frame: pd.DataFrame):
 
 def _predict_timed(model, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, float]:
     start = time.perf_counter()
-    effect = model.predict_effect(frame)
-    uncertainty = model.predict_uncertainty(frame)
+    effect, uncertainty = effect_and_uncertainty(model, frame)
     elapsed = time.perf_counter() - start
     milliseconds_per_1000 = elapsed * 1000 * 1000 / max(len(frame), 1)
     return effect, uncertainty, milliseconds_per_1000
@@ -228,8 +228,7 @@ def _policy_value_on_partition(
     risk_multiplier: float = 0.0,
     guarded: bool = False,
 ) -> tuple[float, float, float]:
-    effect = model.predict_effect(frame)
-    uncertainty = model.predict_uncertainty(frame)
+    effect, uncertainty = effect_and_uncertainty(model, frame)
     result = capacity_policy(
         effect,
         uncertainty,

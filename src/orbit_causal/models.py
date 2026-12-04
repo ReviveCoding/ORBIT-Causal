@@ -27,6 +27,13 @@ class EffectModel(Protocol):
     def predict_outcomes(self, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]: ...
 
 
+def effect_and_uncertainty(model, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    joint = getattr(model, "predict_effect_and_uncertainty", None)
+    if callable(joint):
+        return joint(frame)
+    return model.predict_effect(frame), model.predict_uncertainty(frame)
+
+
 def _classifier(config: ModelConfig, seed: int, categorical_mask: np.ndarray):
     return HistGradientBoostingClassifier(
         learning_rate=config.learning_rate,
@@ -264,6 +271,10 @@ class CrossFittedDRLearner:
     def predict_effect(self, frame: pd.DataFrame) -> np.ndarray:
         return np.mean(self.predict_members(frame), axis=1)
 
+    def predict_effect_and_uncertainty(self, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        members = self.predict_members(frame)
+        return members.mean(axis=1), np.maximum(members.std(axis=1, ddof=1), 1e-4)
+
     def predict_uncertainty(self, frame: pd.DataFrame) -> np.ndarray:
         members = self.predict_members(frame)
         return np.maximum(np.std(members, axis=1, ddof=1), 1e-4)
@@ -351,6 +362,10 @@ class CausalIsotonicCalibrator:
     def predict_effect(self, frame: pd.DataFrame) -> np.ndarray:
         return self.model_.predict(self.base_model.predict_effect(frame))
 
+    def predict_effect_and_uncertainty(self, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        tau, uncertainty = effect_and_uncertainty(self.base_model, frame)
+        return self.model_.predict(tau), uncertainty
+
     def predict_uncertainty(self, frame: pd.DataFrame) -> np.ndarray:
         return self.base_model.predict_uncertainty(frame)
 
@@ -366,10 +381,9 @@ class ReferenceStateEffectCalibrator:
     model_config: ModelConfig
     seed: int
 
-    def _state(self, frame: pd.DataFrame) -> np.ndarray:
+    def _state(self, frame: pd.DataFrame, effects=None) -> np.ndarray:
         mu0, mu1 = self.base_model.predict_outcomes(frame)
-        tau = self.base_model.predict_effect(frame)
-        uncertainty = self.base_model.predict_uncertainty(frame)
+        tau, uncertainty = effect_and_uncertainty(self.base_model, frame) if effects is None else effects
         density = self.base_model.density_score(frame)
         overlap = np.full(
             len(frame), min(self.base_model.propensity_, 1 - self.base_model.propensity_)
@@ -409,7 +423,13 @@ class ReferenceStateEffectCalibrator:
         return np.clip(correction, -self.correction_cap_, self.correction_cap_)
 
     def predict_effect(self, frame: pd.DataFrame) -> np.ndarray:
-        return self.base_model.predict_effect(frame) + self.predict_correction(frame)
+        return self.predict_effect_and_uncertainty(frame)[0]
+
+    def predict_effect_and_uncertainty(self, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        tau, base = effect_and_uncertainty(self.base_model, frame)
+        correction = self.correction_model_.predict(self._state(frame, (tau, base)))
+        effect = tau + np.clip(correction, -self.correction_cap_, self.correction_cap_)
+        return effect, np.sqrt(base**2 + (0.05 * self.residual_scale_)**2)
 
     def predict_uncertainty(self, frame: pd.DataFrame) -> np.ndarray:
         base = self.base_model.predict_uncertainty(frame)

@@ -6,6 +6,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .models import effect_and_uncertainty
 from .policy import capacity_policy
 
 MAX_SCORE_RECORDS = 100_000
@@ -54,8 +55,9 @@ class DecisionBundle:
         else:
             row_key_values = np.arange(len(frame)).astype(str)
             tie_breaker = None
-        raw_effect = np.asarray(self.model.predict_effect(frame))
-        raw_uncertainty = np.asarray(self.model.predict_uncertainty(frame))
+        predicted_effect, predicted_uncertainty = effect_and_uncertainty(self.model, frame)
+        raw_effect = np.asarray(predicted_effect)
+        raw_uncertainty = np.asarray(predicted_uncertainty)
         if np.iscomplexobj(raw_effect) or np.iscomplexobj(raw_uncertainty):
             raise ValueError("model outputs must be real-valued")
         effect = raw_effect.astype(float)
