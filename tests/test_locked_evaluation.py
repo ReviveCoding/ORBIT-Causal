@@ -80,3 +80,19 @@ def test_paired_bootstrap_preserves_identical_policy_difference() -> None:
         draws["candidate_minus_baseline_calibration_rmse"].to_numpy(),
         np.full(50, -0.01),
     )
+
+
+def test_tied_quantiles_only_include_observed_bins() -> None:
+    effect = np.array([0.2, 0.3, 0.4, 0.4])
+    result = calibration_rmse_linearization(effect, np.zeros(4))
+    assert result.table["bin"].tolist() == [0, 1]
+    assert result.table["n"].tolist() == [2, 2]
+    assert np.isclose(result.error, np.sqrt((0.25**2 + 0.4**2) / 2))
+    assert np.isfinite(result.influence).all()
+    assert np.isclose(result.influence.mean(), 0)
+    assert result.influence[0] != result.influence[1]
+
+
+def test_calibration_rejects_arithmetic_overflow() -> None:
+    with np.errstate(over="ignore", invalid="ignore"), np.testing.assert_raises(ValueError):
+        calibration_rmse_linearization(np.full(3, 1e308), np.zeros(3))

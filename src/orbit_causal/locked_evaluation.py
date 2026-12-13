@@ -40,7 +40,12 @@ def calibration_rmse_linearization(
         codes = np.zeros(len(effect), dtype=np.int64)
     else:
         codes = pd.qcut(effect, q=min(bins, np.unique(effect).size), duplicates="drop").codes
-    bin_count = int(codes.max()) + 1
+    if np.any(codes < 0):
+        raise ValueError("calibration quantiles left unassigned rows")
+    # Ties can leave unoccupied interior bins even with duplicates="drop".
+    # Remap the original membership so influence values stay aligned to rows.
+    labels, codes = np.unique(codes, return_inverse=True)
+    bin_count = len(labels)
     counts = np.bincount(codes, minlength=bin_count).astype(float)
     effect_sums = np.bincount(codes, weights=effect, minlength=bin_count)
     gamma_sums = np.bincount(codes, weights=gamma, minlength=bin_count)
@@ -49,6 +54,8 @@ def calibration_rmse_linearization(
     gaps = predicted - observed
     weights = counts / len(effect)
     squared_error = float(np.dot(weights, gaps**2))
+    if not np.isfinite(squared_error):
+        raise ValueError("non-finite calibration error")
     error = float(np.sqrt(max(squared_error, 0.0)))
 
     residual = effect - gamma
@@ -60,6 +67,8 @@ def calibration_rmse_linearization(
     else:
         influence = np.zeros(len(effect), dtype=float)
     influence -= influence.mean()
+    if not np.isfinite(influence).all():
+        raise ValueError("non-finite calibration influence")
 
     table = pd.DataFrame(
         {
