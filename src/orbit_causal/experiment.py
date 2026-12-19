@@ -505,21 +505,15 @@ def verify_evidence_inventory(
     }
 
 
-def _run_experiment_body(
+def _load_experiment_source(
     config: ProjectConfig,
-    output_dir: str | Path,
-    logger: JsonlLogger,
-    data_path: str | Path | None = None,
-    max_rows: int | None = None,
-    sample_offset: int = 0,
-    selection_contract_path: str | Path | None = None,
-    expected_selection_contract_sha256: str | None = None,
-) -> Path:
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    created_at = utc_now()
-    environment = environment_metadata()
-    logger.event("run_started", run_name=config.run_name, config_hash=config.fingerprint())
+    data_path: str | Path | None,
+    max_rows: int | None,
+    sample_offset: int,
+    selection_contract_path: str | Path | None,
+    expected_selection_contract_sha256: str | None,
+) -> tuple[pd.DataFrame, str, dict[str, Any] | None]:
+    """Validate the sample window and bind the source before constructing splits."""
     _validate_sample_window(max_rows, sample_offset)
 
     source_validation: dict[str, Any] | None = None
@@ -569,6 +563,32 @@ def _run_experiment_body(
         )
     else:
         raise ValueError(f"unsupported data kind: {config.data.kind}")
+    return frame, data_role, source_validation
+
+
+def _run_experiment_body(
+    config: ProjectConfig,
+    output_dir: str | Path,
+    logger: JsonlLogger,
+    data_path: str | Path | None = None,
+    max_rows: int | None = None,
+    sample_offset: int = 0,
+    selection_contract_path: str | Path | None = None,
+    expected_selection_contract_sha256: str | None = None,
+) -> Path:
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    created_at = utc_now()
+    environment = environment_metadata()
+    logger.event("run_started", run_name=config.run_name, config_hash=config.fingerprint())
+    frame, data_role, source_validation = _load_experiment_source(
+        config,
+        data_path,
+        max_rows,
+        sample_offset,
+        selection_contract_path,
+        expected_selection_contract_sha256,
+    )
 
     frame = frame.copy()
     if "source_row_id" not in frame:
