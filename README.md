@@ -44,21 +44,11 @@ python -m pip install --no-deps .
 pytest -q
 ```
 
-## Reproduce the locked evaluation
+## Inference and locked evaluation
 
-Obtain `criteo-research-uplift-v2.1.csv.gz` from the dataset provider and verify its pinned identity through the runner. Then run:
+[Download the frozen portfolio](artifacts/frozen_candidate_portfolio.joblib) · [Releases](https://github.com/ReviveCoding/ORBIT-Causal/releases) · [Scoring and replay guide](WEIGHTS.md)
 
-```bash
-PYTHONPATH=src python scripts/run_locked_holdout.py seal \
-  --data /path/to/criteo-research-uplift-v2.1.csv.gz \
-  --config configs/criteo_v2.json \
-  --package-dir src/orbit_causal \
-  --artifact artifacts/frozen_candidate_portfolio.joblib \
-  --parent-contract contracts/v0.3.8-selection-contract.json \
-  --contract /trusted/path/v0.3.9-selection-contract.json
-```
-
-The locked runner refuses a source, artifact, code fingerprint, configuration, contract, or row set that differs from the sealed protocol. See `python scripts/run_locked_holdout.py --help` for the evaluation command and required authenticated contract hash.
+For the fitted estimators, use a separate Python 3.12 environment with `python -m pip install -r weights-requirements.txt`. Run `python scripts/infer_portfolio.py --smoke` or supply `--csv features.csv` for a full decision cohort. The guide identifies the exact historical commit and contract for reproducing the benchmark without resealing the evaluation.
 
 ## Method and data references
 

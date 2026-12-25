@@ -1,0 +1,25 @@
+name: Publish verified model
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/model-release.yml]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'ReviveCoding/ORBIT-Causal' && github.event.created == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - name: Check model identity and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "047dbfd1f0ae48418b0de15e6f5da299a5d6fb575ecf81790afacf7a0a5df004  artifacts/frozen_candidate_portfolio.joblib" | sha256sum -c -
+          echo "047dbfd1f0ae48418b0de15e6f5da299a5d6fb575ecf81790afacf7a0a5df004  frozen_candidate_portfolio.joblib" > SHA256SUMS
+          head -n 5 RELEASE_NOTES.md > WEIGHT_RELEASE.md
+          gh release create weights-v0.3.9 artifacts/frozen_candidate_portfolio.joblib SHA256SUMS THIRD_PARTY_NOTICES.md --target "$GITHUB_SHA" --title "ORBIT-Causal v0.3.9 frozen portfolio" --notes-file WEIGHT_RELEASE.md

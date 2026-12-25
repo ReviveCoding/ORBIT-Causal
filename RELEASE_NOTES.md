@@ -1,3 +1,9 @@
+## Frozen portfolio distribution
+
+The final v0.3.9 evaluation used the portfolio selected at v0.3.8. This distribution preserves that exact file and adds CSV inference for E7 and C3. Run `python scripts/infer_portfolio.py --smoke` in the [model environment](https://github.com/ReviveCoding/ORBIT-Causal/blob/main/WEIGHTS.md). The guide pins the historical source revision for the two-million-row replay. Its reported paired policy-value difference was 0.000397 at 20% capacity.
+
+The model was fitted to the [Criteo Uplift Modeling Dataset v2.1](https://ailab.criteo.com/criteo-uplift-prediction-dataset/). The fitted artifact is provided for noncommercial research under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See the attached third-party notices. No raw data or row-level predictions are included.
+
 # ORBIT-Causal 0.3.7 release notes
 
 This protocol-hardening release converts the blocked 250K Windows result into
