@@ -46,7 +46,7 @@ pytest -q
 
 ## Inference and locked evaluation
 
-[Download the frozen portfolio](artifacts/frozen_candidate_portfolio.joblib) · [Releases](https://github.com/ReviveCoding/ORBIT-Causal/releases) · [Scoring and replay guide](WEIGHTS.md)
+[Download the frozen portfolio](https://github.com/ReviveCoding/ORBIT-Causal/releases/download/weights-v0.3.9/frozen_candidate_portfolio.joblib) · [Release notes and checksums](https://github.com/ReviveCoding/ORBIT-Causal/releases/tag/weights-v0.3.9) · [Scoring and replay guide](WEIGHTS.md)
 
 For the fitted estimators, use a separate Python 3.12 environment with `python -m pip install -r weights-requirements.txt`. Run `python scripts/infer_portfolio.py --smoke` or supply `--csv features.csv` for a full decision cohort. The guide identifies the exact historical commit and contract for reproducing the benchmark without resealing the evaluation.
 
