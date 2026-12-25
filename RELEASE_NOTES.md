@@ -78,3 +78,13 @@ Supported release scope is CPU execution on Python 3.11 and 3.12. This local qua
 - Uses a new disjoint 2,000,000-row priority window and 4,000 paired profile-cluster draws.
 - Adds calibration-RMSE influence-function inference and deterministic replay auditing.
 - The locked public-benchmark protocol passed all co-primary gates and guardrails.
+
+## Technical report · 25 December 2026
+
+Intervention targeting with one slot for every five rows
+
+Exactly 80,304 observations enter the selected group and the same number leave it if both policies fill the published budget. Only these exchanges contribute to the paired value contrast.
+
+[PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)
+
+Build the PDF from the repository root with two runs of `pdflatex TECHNICAL_REPORT.tex`.

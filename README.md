@@ -67,4 +67,6 @@ CC BY-NC-SA 4.0 terms. See `LICENSE` and `THIRD_PARTY_NOTICES.md` for details.
 
 Final benchmark release: `v0.3.9`
 
-[Technical report](TECHNICAL_REPORT.md)
+## Technical report
+
+[PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)

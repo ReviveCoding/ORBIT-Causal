@@ -1,0 +1,189 @@
+% Build with pdfLaTeX. All tables and references are embedded.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathpazo}
+\usepackage[scaled=.92]{helvet}
+\usepackage{courier,geometry,booktabs,tabularx,xcolor,graphicx,hyperref}
+\geometry{top=1.08in,bottom=1.02in,left=1.04in,right=1.04in,headheight=16pt,headsep=23pt,footskip=34pt}
+\definecolor{Ink}{HTML}{162F46}
+\definecolor{Teal}{HTML}{006E68}
+\definecolor{Mist}{HTML}{EDF5F3}
+\definecolor{Muted}{HTML}{455D6A}
+\hypersetup{pdftitle={Intervention targeting with one slot for every five rows},pdfauthor={Jinwoo Bae},colorlinks=true,urlcolor=Teal,linkcolor=Teal,pdfdisplaydoctitle=true}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{4.5pt}
+\raggedbottom
+\setlength{\emergencystretch}{3em}
+\newcommand{\sub}[1]{\par\medskip{\large\bfseries\sffamily\color{Ink}#1\par}\nobreak}
+\newcommand{\kicker}[1]{{\sffamily\bfseries\small\color{Teal}#1\par}\nobreak}
+\newcommand{\chaptertitle}[2]{\newpage\pdfbookmark[0]{#2}{part\thepage}\kicker{#1}\vspace{1pt}{\raggedright\color{Ink}\sffamily\fontsize{21}{24}\selectfont\bfseries #2\par}\vspace{5pt}}
+\newcommand{\mathline}[1]{\par\begingroup
+\setlength{\fboxsep}{9pt}\sbox0{$\displaystyle #1$}
+\colorbox{Mist}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][c]{\color{Ink}\ifdim\wd0>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox0}\else\usebox0\fi}}\par\endgroup}
+\newcommand{\entry}[2]{\par\noindent\hangindent=2.7em\hangafter=1\makebox[2.7em][l]{\textsf{\bfseries\color{Muted}#1}}#2\par}
+\makeatletter
+\def\ps@research{\def\@oddhead{\hbox to\textwidth{\color{Teal}\rule{15pt}{3pt}\hspace{7pt}\small\sffamily\bfseries RESEARCH\hfill\color{Muted}\footnotesize ORBIT-Causal}}
+\def\@oddfoot{\hbox to\textwidth{\sffamily\footnotesize\color{Muted}Jinwoo Bae\hfill Technical report\quad\textcolor{Teal}{\bfseries\thepage}}}
+\let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{research}
+\begin{document}
+\color{Ink}
+\linespread{1.075}\selectfont
+
+
+\pdfbookmark[0]{Intervention targeting with one slot for every five rows}{opening}
+
+\kicker{01\quad RESEARCH QUESTION}
+
+{\raggedright\fontsize{25}{28}\selectfont\sffamily\bfseries Intervention targeting with one slot for every five rows\par}
+
+{\small\sffamily Jinwoo Bae\quad\textcolor{Muted}{25 December 2026}\par}
+
+\textcolor{Teal}{\rule{\linewidth}{.9pt}}
+
+ORBIT-Causal compares two frozen targeting policies on 2,000,000 disjoint observations from randomized Criteo Uplift v2.1. E7 and C3 receive the same 20\% allocation budget. The relevant question is which rows change treatment when the score changes.
+
+\sub{Main finding}
+
+Exactly 80,304 observations enter the selected group and the same number leave it if both policies fill the published budget. Only these exchanges contribute to the paired value contrast.
+
+\sub{Estimation}
+
+The locked evaluator uses common treated and untreated outcome predictions and a common propensity in an augmented inverse probability weighted estimate. For a binary policy $a$, its row contribution combines the predicted outcome under $a$ with the observed residual when the assigned treatment agrees, weighted by the inverse probability of agreement.
+
+Subtract the two contributions on the same row before averaging. Rows with identical decisions cancel. The disagreement rate of 8.0304\% therefore locates the value contrast in 160,608 rows. The calibration analysis compares grouped predicted effects against doubly robust scores. Its bootstrap uses an influence-function approximation.
+
+\medskip
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.4\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.24\dimexpr\linewidth-18pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Comparison & \bfseries\color{Teal} Endpoint & \bfseries\color{Teal} Study scope \\
+\midrule
+E7 and C3 at 20\% capacity & Augmented policy value & Locked sample \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+\vfill{\small\sffamily\color{Muted}Source revision\quad\href{https://github.com/ReviveCoding/ORBIT-Causal/tree/442165d969436b91a9001c63faf2c7e92078162a}{\texttt{442165d96943}}\hfill Recorded evidence \enspace 2\quad Analysis \enspace 3\quad Audit \enspace 4\par}
+
+\normalsize
+
+\chaptertitle{02\quad EVIDENCE}{Experimental record}
+
+\begingroup 
+
+\sub{Locked estimates}
+
+\par\begingroup\sffamily\footnotesize\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23656\dimexpr\linewidth-27pt\relax}>{\raggedright\arraybackslash}p{0.15054\dimexpr\linewidth-27pt\relax}>{\raggedright\arraybackslash}p{0.15054\dimexpr\linewidth-27pt\relax}>{\raggedright\arraybackslash}p{0.46237\dimexpr\linewidth-27pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Measure & \bfseries\color{Teal} E7 & \bfseries\color{Teal} C3 & \bfseries\color{Teal} E7 minus C3, paired 95\% interval \\
+\midrule
+Policy value & 0.006041 & 0.005644 & [0.000111, 0.000682] \\
+Calibration RMSE & 0.005088 & 0.009470 & [\ensuremath{-}0.005921, \ensuremath{-}0.002863] \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+The value difference was 0.000397. The one-sided 95\% lower bound of 0.000148 clears the prespecified noninferiority margin of \ensuremath{-}0.000250. The calibration difference was \ensuremath{-}0.004382. Both comparisons used 4,000 paired bootstrap draws over 1,956,145 clusters.
+
+\sub{Numerical check}
+
+\mathline{2000000(0.080304)=160608,\qquad 160608/2=80304}
+
+Each policy can select 400,000 observations. At equal allocation the implied overlap is 319,696. Thus about one fifth of the selected set changes even though only about eight percent of the full cohort changes assignment.
+
+\endgroup
+
+\chaptertitle{03\quad ANALYSIS}{Where a fixed-budget policy earns its gain}
+
+For treatment $t$ define $Z_t=m_t(X)+1\{T=t\}(Y-m_t(X))/e_t(X)$ using the common predictions and nonzero assignment probabilities. Let $D=a_E-a_C$ be the signed policy change. The same row scores must be available to both rules.
+
+\sub{Proposition}
+
+At equal allocation, the average value contrast equals the fraction entering treatment times the difference in mean augmented treatment scores between entrants and leavers.
+
+\mathline{\widehat V_E-\widehat V_C=\frac1n\sum_i D_i(Z_{1i}-Z_{0i})=\frac{m}{n}(\bar Z_+-\bar Z_-).}
+
+\textbf{Derivation.} Each policy contribution equals $Z_0+a(Z_1-Z_0)$. Subtraction cancels $Z_0$. Equal allocation gives $\sum_iD_i=0$, so the positive and negative sets both have size $m$. Average $Z_1-Z_0$ within each to obtain the last equality. This sample identity does not require a causal model. A causal interpretation requires valid assignment and consistent outcomes.
+
+\sub{Sensitivity to assumptions}
+
+\par\begingroup\sffamily\small\setlength{\parskip}{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.32\dimexpr\linewidth-18pt\relax}>{\raggedright\arraybackslash}p{0.34\dimexpr\linewidth-18pt\relax}@{}}
+\toprule
+\bfseries\color{Teal} Total disagreement, \% & \bfseries\color{Teal} Entrant share, \% & \bfseries\color{Teal} Score gap for 0.000397 \\
+\midrule
+2 & 1 & 0.0397 \\
+4 & 2 & 0.01985 \\
+8.0304 & 4.0152 & 0.009887 \\
+12 & 6 & 0.006617 \\
+20 & 10 & 0.00397 \\
+\bottomrule
+\end{tabular}\par\endgroup
+
+At the observed disagreement rate the implied score contrast is about 0.00989. Other rows fix the total value difference to show how much separation a smaller exchange would require. This conditional contrast is not the policy gain per eligible person.
+
+\chaptertitle{04\quad VERIFICATION}{Dependence within a group}
+
+\kicker{Audit unit\quad randomization cluster}
+
+Rebuild the two binary allocation masks and check their sums. Tabulate changes in each direction, then reconcile the entrant-minus-leaver sum with the full value estimator. Resample the same clusters for both policies. Keep the one-sided decision boundary separate from the two-sided interval.
+
+\sub{Statistical considerations}
+
+When several observations share the same source, the independent sampling unit can be much larger than a row. For a paired comparison let $S_g$ be the sum of signed differences within group $g$ and $N_g$ the number of eligible rows. The row-weighted target and the equal-group target are
+
+\mathline{\widehat D_r=\frac{\sum_g S_g}{\sum_g N_g},\qquad \widehat D_g=\frac1G\sum_g\frac{S_g}{N_g}.}
+
+The first estimates a change for a typical row. The second gives each source equal influence regardless of its length. When a study specifies one target, the other is a sensitivity analysis. Equal-sized groups make the two estimates coincide.
+
+For a paired cluster bootstrap, sample group identifiers with replacement. Copy all observations of the selected group into both arms with the same multiplicity. Recompute the complete statistic within each draw, including any ratio or class average. A rowwise draw would detach measurements that share circumstances. With only a few independent groups, report individual differences and the result of omitting each group.
+
+\sub{Verification}
+
+All six benchmark gates passed. Inspect the frozen metrics and bootstrap draws, then use the independent replay audit with the required row-level inputs. The public compact record excludes the raw dataset and full replay. Repeated selection on this holdout would invalidate its role. These estimates apply to the benchmark allocation and cannot determine commercial return.
+
+\chaptertitle{05\quad SOURCES}{Evidence and references}
+
+\sub{ORBIT-Causal}
+
+{\small\sffamily\color{Muted}The repository links below identify the evidence revision. The additional calculations on pages 2 and 3 use the stated inputs and assumptions.\par}
+
+\begingroup\small\raggedright
+
+\entry{R1}{\href{https://github.com/ReviveCoding/ORBIT-Causal/blob/442165d969436b91a9001c63faf2c7e92078162a/README.md}{Project documentation}}
+
+\entry{R2}{\href{https://github.com/ReviveCoding/ORBIT-Causal/blob/442165d969436b91a9001c63faf2c7e92078162a/results/metrics.json}{results/\allowbreak{}metrics.json}}
+
+\entry{R3}{\href{https://github.com/ReviveCoding/ORBIT-Causal/blob/442165d969436b91a9001c63faf2c7e92078162a/scripts/run_locked_holdout.py}{scripts/\allowbreak{}run\_\allowbreak{}locked\_\allowbreak{}holdout.py}}
+
+\entry{R4}{\href{https://github.com/ReviveCoding/ORBIT-Causal/blob/442165d969436b91a9001c63faf2c7e92078162a/src/orbit_causal/locked_evaluation.py}{src/\allowbreak{}orbit\_\allowbreak{}causal/\allowbreak{}locked\_\allowbreak{}evaluation.py}}
+
+\entry{R5}{\href{https://github.com/ReviveCoding/ORBIT-Causal/blob/442165d969436b91a9001c63faf2c7e92078162a/results/bootstrap_draws.csv}{results/\allowbreak{}bootstrap\_\allowbreak{}draws.csv}}
+
+\endgroup
+
+\sub{Methods and data}
+
+Doubly robust policy evaluation [M1] supplies the augmented row score. Criteo Uplift [M2] supplies randomized observations. Orthogonal estimation [M3] explains the treatment of nuisance fits. All allocation and calibration results are specific to this holdout.
+
+\begingroup\small\raggedright
+
+\entry{M1}{\href{https://arxiv.org/abs/1103.4601}{Miroslav Dudik, John Langford, Lihong Li (2011). Doubly Robust Policy Evaluation and Learning. arXiv 1103.4601.}}
+
+\entry{M2}{\href{https://arxiv.org/abs/2111.10106}{Eustache Diemert et al. (2021). A Large Scale Benchmark for Individual Treatment Effect Prediction and Uplift Modeling. arXiv 2111.10106.}}
+
+\entry{M3}{\href{https://arxiv.org/abs/1608.00060}{Victor Chernozhukov et al. (2016). Double/Debiased Machine Learning for Treatment and Causal Parameters. arXiv 1608.00060.}}
+
+\entry{M4}{\href{https://doi.org/10.1214/aos/1176344552}{B. Efron (1979). Bootstrap Methods: Another Look at the Jackknife. Annals of Statistics. 10.1214/aos/1176344552}}
+
+\endgroup
+
+\vfill\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+
+{\small\sffamily\href{https://github.com/ReviveCoding/ORBIT-Causal}{ReviveCoding / ORBIT-Causal}\par}
+
+\end{document}
