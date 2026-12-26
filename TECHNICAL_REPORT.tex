@@ -16,27 +16,33 @@
 \setlength{\tabcolsep}{4.5pt}
 \raggedbottom
 \setlength{\emergencystretch}{3em}
-\newcommand{\sub}[1]{\par\medskip{\large\bfseries\sffamily\color{Ink}#1\par}\nobreak}
+\newcommand{\sub}[1]{\subsection{#1}}
 \newcommand{\kicker}[1]{{\sffamily\bfseries\small\color{Teal}#1\par}\nobreak}
-\newcommand{\chaptertitle}[2]{\newpage\pdfbookmark[0]{#2}{part\thepage}\kicker{#1}\vspace{1pt}{\raggedright\color{Ink}\sffamily\fontsize{21}{24}\selectfont\bfseries #2\par}\vspace{5pt}}
+
 \newcommand{\mathline}[1]{\par\begingroup
 \setlength{\fboxsep}{9pt}\sbox0{$\displaystyle #1$}
 \colorbox{Mist}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][c]{\color{Ink}\ifdim\wd0>.92\linewidth\resizebox{.92\linewidth}{!}{\usebox0}\else\usebox0\fi}}\par\endgroup}
 \newcommand{\entry}[2]{\par\noindent\hangindent=2.7em\hangafter=1\makebox[2.7em][l]{\textsf{\bfseries\color{Muted}#1}}#2\par}
+\setcounter{secnumdepth}{1}
+\clubpenalty=7000\widowpenalty=7000\displaywidowpenalty=7000
 \makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{-2.6ex plus -.6ex minus -.1ex}{.7ex}{\raggedright\color{Ink}\LARGE\sffamily\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{-1.6ex plus -.2ex}{.2ex}{\raggedright\color{Teal}\large\sffamily\bfseries}}
 \def\ps@research{\def\@oddhead{\hbox to\textwidth{\color{Teal}\rule{15pt}{3pt}\hspace{7pt}\small\sffamily\bfseries RESEARCH\hfill\color{Muted}\footnotesize ORBIT-Causal}}
 \def\@oddfoot{\hbox to\textwidth{\sffamily\footnotesize\color{Muted}Jinwoo Bae\hfill Technical report\quad\textcolor{Teal}{\bfseries\thepage}}}
 \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
 \makeatother
 \pagestyle{research}
 \begin{document}
+
+
 \color{Ink}
 \linespread{1.075}\selectfont
 
 
 \pdfbookmark[0]{Intervention targeting with one slot for every five rows}{opening}
 
-\kicker{01\quad RESEARCH QUESTION}
+\kicker{RESEARCH QUESTION}
 
 {\raggedright\fontsize{25}{28}\selectfont\sffamily\bfseries Intervention targeting with one slot for every five rows\par}
 
@@ -46,11 +52,11 @@
 
 ORBIT-Causal compares two frozen targeting policies on 2,000,000 disjoint observations from randomized Criteo Uplift v2.1. E7 and C3 receive the same 20\% allocation budget. The relevant question is which rows change treatment when the score changes.
 
-\sub{Main finding}
+\textsf{\bfseries\color{Teal}Principal finding.}\enspace
 
 Exactly 80,304 observations enter the selected group and the same number leave it if both policies fill the published budget. Only these exchanges contribute to the paired value contrast.
 
-\sub{Estimation}
+\section{Estimation}
 
 The locked evaluator uses common treated and untreated outcome predictions and a common propensity in an augmented inverse probability weighted estimate. For a binary policy $a$, its row contribution combines the predicted outcome under $a$ with the observed residual when the assigned treatment agrees, weighted by the inverse probability of agreement.
 
@@ -67,11 +73,35 @@ E7 and C3 at 20\% capacity & Augmented policy value & Locked sample \\
 \bottomrule
 \end{tabular}\par\endgroup
 
-\vfill{\small\sffamily\color{Muted}Source revision\quad\href{https://github.com/ReviveCoding/ORBIT-Causal/tree/442165d969436b91a9001c63faf2c7e92078162a}{\texttt{442165d96943}}\hfill Recorded evidence \enspace 2\quad Analysis \enspace 3\quad Audit \enspace 4\par}
+
 
 \normalsize
 
-\chaptertitle{02\quad EVIDENCE}{Experimental record}
+
+
+\section{Value estimation under an allocation constraint}
+
+\subsection{Deriving the residual correction}
+
+Let $X$ denote pretreatment information, $T$ treatment, $Y$ the observed outcome, $m_t(X)$ the conditional outcome under treatment $t$, and $e_t(X)$ its assignment probability. For fixed policy $a(X)$ and fitted functions $\hat m,\hat e$, condition on the training information and an independent evaluation row.
+
+\mathline{\psi_a=\hat m_a(X)+{\mathbf1\{T=a(X)\}\over\hat e_a(X)}(Y-\hat m_a(X)).}
+
+Under consistency, conditional exchangeability and positive assignment probability, the conditional expectation of the residual numerator is $e_a(m_a-\hat m_a)$. Substitution gives
+
+\mathline{E[\psi_a\mid X]-m_a=(\hat m_a-m_a){\hat e_a-e_a\over\hat e_a}.}
+
+The bias vanishes if either nuisance function is correct. This product identity assumes that evaluation outcomes did not select the policy or fit its nuisance values. It does not guarantee small variance for very small propensities. Clipping weights changes the equality unless the outcome model is correct or the altered weights have no residual contribution.
+
+\subsection{Which assignments can change the difference?}
+
+Write $\Gamma=\psi_1-\psi_0$. Then $\psi_a=\psi_0+a\Gamma$ for binary $a$. Subtraction on the same row gives
+
+\mathline{\hat V(E7)-\hat V(C3)=n^{-1}\sum_i(a_{E7,i}-a_{C3,i})\Gamma_i .}
+
+At 20\% capacity on two million rows each policy selects 400,000. A disagreement rate of 0.080304 gives 160,608 changed assignments. Equality of treated counts forces 80,304 substitutions each way, leaving 319,696 jointly treated and 1,519,696 jointly untreated. The rounded mean value gap of 0.000397 corresponds to approximately 0.00989 in mean augmented effect between entrants and exits. It is not a raw conversion-rate difference.
+
+\section{Results for the specified comparison}
 
 \begingroup 
 
@@ -97,7 +127,15 @@ Each policy can select 400,000 observations. At equal allocation the implied ove
 
 \endgroup
 
-\chaptertitle{03\quad ANALYSIS}{Where a fixed-budget policy earns its gain}
+
+
+\section{Which claims the six gates support}
+
+The stable comparison requires disjoint inputs, value noninferiority, improved calibration, positive standalone candidate performance under the recorded gate, acceptable slices and execution within the operational limits. The primary one-sided value contrast must clear \ensuremath{-}0.000250. A paired two-sided interval entirely above zero is informative, but post hoc superiority wording would change the original decision criterion.
+
+For calibration let $w_b$ be bin weights and let $d_b$ be a predicted-minus-observed effect contrast. The squared aggregate bias $(\sum w_bd_b)^2$ cannot exceed $\sum w_bd_b^2$ by Jensen's inequality. Cancellation across over- and underpredicted bins can conceal local errors. A recalibration that moves predictions while preserving their rank can improve this loss with unchanged assignments. Conversely, small movements around the 20th-percentile boundary can change policy value with little effect on the global calibration score.
+
+\section{Where a fixed-budget policy earns its gain}
 
 For treatment $t$ define $Z_t=m_t(X)+1\{T=t\}(Y-m_t(X))/e_t(X)$ using the common predictions and nonzero assignment probabilities. Let $D=a_E-a_C$ be the signed policy change. The same row scores must be available to both rules.
 
@@ -126,33 +164,91 @@ At equal allocation, the average value contrast equals the fraction entering tre
 
 At the observed disagreement rate the implied score contrast is about 0.00989. Other rows fix the total value difference to show how much separation a smaller exchange would require. This conditional contrast is not the policy gain per eligible person.
 
-\chaptertitle{04\quad VERIFICATION}{Dependence within a group}
+
+
+\section{Protocol for the randomized policy comparison}
+
+\subsection{Randomized response and outcome construction}
+
+{\small\sffamily\color{Muted}A1, pp. 5, 8\par}\nopagebreak
+
+Many targeting systems predict who is likely to act, but a high response probability does not imply that an intervention causes the action. ORBIT-Causal instead estimates how the probability of a visit changes under treatment relative to control and uses that estimated incremental effect to choose a limited action set. The final benchmark asks whether a frozen candidate can make better calibrated, capacity-constrained decisions than a strong cross-fitted doubly robust baseline on randomized data that played no role in candidate retraining.
+
+The canonical input is the unbiased Criteo Uplift v2.1 dataset. Criteo describes the data as originating from incrementality tests in which a random portion of the population is prevented from advertising targeting. The provider also documents an erratum: the first release leaked advertiser identity through feature distributions, so an unbiased version with the same fields was issued. The later benchmark paper describes 13.9 million randomized samples and motivates large-scale ITE and uplift evaluation.
+
+\subsection{Outcome models and candidate estimators}
+
+{\small\sffamily\color{Muted}A1, pp. 9, 10, 11\par}\nopagebreak
+
+C1 fits separate gradient-boosted visit-probability models for control and treatment. Its treatment-effect estimate is the difference between predicted potential-outcome means.
+
+C1 also supplies the outcome models used by the final AIPW evaluator. Its fitted treatment propensity is 0.8510086. This is a transparent industry baseline, but separate outcome models can inherit outcome-model bias when the treatment effect is small relative to the response surface.
+
+Three bootstrapped gradient-boosted regressors learn gamma from X. Their mean is the C3 treatment-effect prediction and their between-member standard deviation is used as an uncertainty proxy. Cross-fitting reduces direct reuse of an observation in nuisance fitting and pseudo-outcome construction, aligning with orthogonal and doubly robust estimation principles. C3 is the final strong baseline, not a weak straw model.
+
+C5 starts from C3 and learns a capped residual correction in a six-dimensional causal reliability state: predicted control outcome, predicted treatment outcome, base treatment effect, overlap, ensemble uncertainty, and feature-density score. A depth-2 gradient booster predicts gamma minus tau\_\allowbreak{}C3. The absolute correction is capped at the 95th percentile observed during calibration (0.0207676).
+
+This is described as PHT-inspired residual reliability calibration because it transfers the idea of correcting a model in a structured state space. It is not presented as a new causal theorem or proof that PHT assumptions carry over to treatment-effect estimation.
+
+For the final unguarded policy, uncertainty and intervention cost are set to zero. Scores equal the estimated treatment effect. A stable lexicographic ordering uses score first and row position as a tie breaker. The treatment capacity is floor(0.20 N), and only positive scores inside that capacity are assigned treatment.
+
+Generic classification AUC measures response discrimination, not intervention benefit. Qini and uplift curves can describe ranking, but the application constraint is explicit: only 20\% can be targeted. AIPW policy value at that capacity directly estimates the incremental visit outcome generated by the decision rule relative to no treatment. It is therefore the most decision-aligned performance measure for this benchmark.
+
+\subsection{Validation and target selection}
+
+{\small\sffamily\color{Muted}A1, pp. 13, 14\par}\nopagebreak
+
+The decision uses an intersection-union structure: passing one endpoint cannot compensate for failing the other. This design reflects two distinct requirements. Policy value protects decision utility, while causal calibration protects the magnitude interpretation of predicted treatment effects. All guardrails are conjunctive, so operational convenience cannot override statistical failure.
+
+C1 supplies mu0 and mu1, and its fitted randomized-treatment propensity supplies e. For a target action a, the augmented inverse-propensity score is the predicted target potential outcome plus a residual correction when observed assignment matches the target. The reported incremental score subtracts the corresponding score for the never-treat policy.
+
+This doubly robust form combines outcome regression and assignment probabilities and is standard for offline policy evaluation. Because assignment is randomized, the propensity has a particularly clear interpretation, although finite-sample outcome-model error and policy selection uncertainty remain relevant.
+
+The exact pretreatment feature profile is the bootstrap cluster. Rows sharing a profile are resampled together. E7 and C3 scores, plus their calibration influence contributions, are carried through the same 4,000 cluster draws. Pairing preserves covariance between candidates and produces direct distributions for E7 minus C3. The seed is deterministically derived from the project seed.
+
+\subsection{Substitution and calibration across slices}
+
+{\small\sffamily\color{Muted}A1, pp. 16, 17, 18\par}\nopagebreak
+
+E7's estimated incremental value is 0.006041 visits per eligible unit relative to never treating under the benchmark estimand. The relative 7.04\% comparison is calculated against C3's 0.005644 value. Because the absolute outcome scale is small, the absolute difference and uncertainty interval are the more important quantities for scientific interpretation.
+
+E7 reduced calibration RMSE by 0.004382, or 46.27\% relative to C3. The calibration difference's two-sided 95\% interval is [-0.005921, -0.002863]. The binned analysis shows why a scalar summary is necessary but not sufficient: C3 concentrates many rows in a few tied or near-tied prediction levels, while E7 spreads effects differently and aligns the high-effect region more closely with DR-observed effects.
+
+E7 and C3 disagree on 8.0304\% of holdout treatment assignments. With identical capacity rules, the performance difference is therefore attributable to changed ranking and positivity decisions within a relatively small fraction of the population, not to treating a larger share. A useful production follow-up would characterize the score margin and decision stability around the 20\% cutoff, but such analysis must remain secondary to the frozen verdict.
+
+Three intervals favor E7 and one interval has a small negative difference of -0.000216, far above the locked - 0.005 guardrail. These are point-estimate guardrails, not subgroup superiority tests. No slice-specific confidence intervals, multiplicity adjustment, sensitive-attribute audit, or fairness conclusion is available. Anonymous f0 quantiles are not protected groups.
+
+\subsection{Inference scope and retained outputs}
+
+{\small\sffamily\color{Muted}A1, pp. 19, 20, 21\par}\nopagebreak
+
+A separate audit script does not trust the summary metrics. It reads the sealed row-level replay and independently reconstructs deterministic holdout membership, prior-window disjointness, doubly robust effect scores, E7 and C3 AIPW policy scores, calibration RMSE and influence functions, every bootstrap draw, gate quantiles, file hashes, and the final run seal.
+
+The compact retained evidence comprises the selection contract, frozen portfolio, metrics, bootstrap draws, calibration table, slice table, and a large row-level evaluation replay. The public repository excludes the raw dataset and the approximately 130.8 MB replay because the dataset has separate terms and the replay exceeds GitHub's ordinary per-file limit. The run inventory nevertheless seals the replay digest so it can be regenerated and compared when the authenticated source is available.
+
+Features are anonymous, the outcome is visit, treatment is an advertising assignment, and intervention cost is absent. The 0.85 treatment ratio and platform-specific population may differ materially from other applications. A deployment study must redefine utility, action cost, capacity, outcome horizon, protected groups, interference risks, and non-inferiority margins in the target domain.
+
+Inference was measured on one audited CPU environment, not under service concurrency, cold start, network serialization, or cloud autoscaling. Peak memory and 1M-row direct throughput are not reported. The current CI does not block Ruff or mypy. Raw-data acquisition remains external because of dataset terms, and full replay regeneration requires the pinned data file.
+
+\section{Reproducing the comparison}
 
 \kicker{Audit unit\quad randomization cluster}
 
 Rebuild the two binary allocation masks and check their sums. Tabulate changes in each direction, then reconcile the entrant-minus-leaver sum with the full value estimator. Resample the same clusters for both policies. Keep the one-sided decision boundary separate from the two-sided interval.
 
-\sub{Statistical considerations}
-
-When several observations share the same source, the independent sampling unit can be much larger than a row. For a paired comparison let $S_g$ be the sum of signed differences within group $g$ and $N_g$ the number of eligible rows. The row-weighted target and the equal-group target are
-
-\mathline{\widehat D_r=\frac{\sum_g S_g}{\sum_g N_g},\qquad \widehat D_g=\frac1G\sum_g\frac{S_g}{N_g}.}
-
-The first estimates a change for a typical row. The second gives each source equal influence regardless of its length. When a study specifies one target, the other is a sensitivity analysis. Equal-sized groups make the two estimates coincide.
-
-For a paired cluster bootstrap, sample group identifiers with replacement. Copy all observations of the selected group into both arms with the same multiplicity. Recompute the complete statistic within each draw, including any ratio or class average. A rowwise draw would detach measurements that share circumstances. With only a few independent groups, report individual differences and the result of omitting each group.
-
 \sub{Verification}
 
 All six benchmark gates passed. Inspect the frozen metrics and bootstrap draws, then use the independent replay audit with the required row-level inputs. The public compact record excludes the raw dataset and full replay. Repeated selection on this holdout would invalidate its role. These estimates apply to the benchmark allocation and cannot determine commercial return.
 
-\chaptertitle{05\quad SOURCES}{Evidence and references}
 
-\sub{ORBIT-Causal}
 
-{\small\sffamily\color{Muted}The repository links below identify the evidence revision. The additional calculations on pages 2 and 3 use the stated inputs and assumptions.\par}
+\section{Study records and references}
+
+\subsection{Source files at the evidence revision}
 
 \begingroup\small\raggedright
+
+
 
 \entry{R1}{\href{https://github.com/ReviveCoding/ORBIT-Causal/blob/442165d969436b91a9001c63faf2c7e92078162a/README.md}{Project documentation}}
 
@@ -164,13 +260,25 @@ All six benchmark gates passed. Inspect the frozen metrics and bootstrap draws, 
 
 \entry{R5}{\href{https://github.com/ReviveCoding/ORBIT-Causal/blob/442165d969436b91a9001c63faf2c7e92078162a/results/bootstrap_draws.csv}{results/\allowbreak{}bootstrap\_\allowbreak{}draws.csv}}
 
+
+
+\entry{A1}{Jinwoo Bae. \emph{ORBIT-Causal}. Author archive. Page references identify the material adapted in the experimental account.}
+
 \endgroup
 
-\sub{Methods and data}
+\subsection{Methods and data}
+
+
 
 Doubly robust policy evaluation [M1] supplies the augmented row score. Criteo Uplift [M2] supplies randomized observations. Orthogonal estimation [M3] explains the treatment of nuisance fits. All allocation and calibration results are specific to this holdout.
 
+
+
+\textsf{\color{Teal}[S1]} Score calibration and fixed-capacity allocation target different properties of the same forecast.
+
 \begingroup\small\raggedright
+
+
 
 \entry{M1}{\href{https://arxiv.org/abs/1103.4601}{Miroslav Dudik, John Langford, Lihong Li (2011). Doubly Robust Policy Evaluation and Learning. arXiv 1103.4601.}}
 
@@ -180,9 +288,15 @@ Doubly robust policy evaluation [M1] supplies the augmented row score. Criteo Up
 
 \entry{M4}{\href{https://doi.org/10.1214/aos/1176344552}{B. Efron (1979). Bootstrap Methods: Another Look at the Jackknife. Annals of Statistics. 10.1214/aos/1176344552}}
 
+
+
+\entry{S1}{\href{https://doi.org/10.1198/016214506000001437}{Tilmann Gneiting and Adrian E. Raftery (2007). Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association 102, 359-378.}}
+
 \endgroup
 
-\vfill\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+\medskip\textcolor{Teal}{\rule{\linewidth}{.5pt}}
+
+
 
 {\small\sffamily\href{https://github.com/ReviveCoding/ORBIT-Causal}{ReviveCoding / ORBIT-Causal}\par}
 

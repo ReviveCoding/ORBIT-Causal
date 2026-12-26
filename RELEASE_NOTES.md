@@ -85,6 +85,8 @@ Intervention targeting with one slot for every five rows
 
 Exactly 80,304 observations enter the selected group and the same number leave it if both policies fill the published budget. Only these exchanges contribute to the paired value contrast.
 
+The expanded edition includes “Value estimation under an allocation constraint” and the supporting calculations (7 pages).
+
 [PDF](TECHNICAL_REPORT.pdf) · [LaTeX source](TECHNICAL_REPORT.tex) · [Short report](TECHNICAL_REPORT.md)
 
 Build the PDF from the repository root with two runs of `pdflatex TECHNICAL_REPORT.tex`.
